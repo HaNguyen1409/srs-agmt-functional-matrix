@@ -1,7 +1,7 @@
 ---
 name: srs-agmt-functional-matrix
 description: "Agent Node AG-MT (Bước B5a SOP viết SRS, chỉ dự án khách đã có phần mềm): lập ma trận chức năng hiện trạng — đối chiếu từng yêu cầu nguyên tử và từng mã yêu cầu của khách với phần mềm đang chạy, danh mục chức năng hiện có, chức năng ngoài yêu cầu, chức năng × vai trò, và kết luận đáp ứng theo từng mã yêu cầu của khách (RTM TL-04 tra theo mã KH). Dùng khi mô tả ngược hoặc kê khai đáp ứng cho một hệ thống đã có."
-version: "1.2.0"
+version: "1.3.0"
 status: active
 node_id: AG-MT
 sop_step: "B5a"
@@ -10,6 +10,8 @@ risk_class: TIER_1
 ---
 
 # AG-MT · Ma trận chức năng hiện trạng (Bước B5a, SOP viết SRS)
+
+> Cập nhật 29/11/2026 (1.3.0, RCA một dự án thực tế, PROC-02): REQ có luồng rẽ theo giá trị chọn chỉ `DAP_UNG` khi mỗi giá trị đã chạy bằng tài khoản vai trò thật (`system_runs`); chỉ đọc enum trong đặc tả API → `CHUA_KIEM_CHUNG` và ghi `runs_needed`. Một dự án thực tế từng ghi một REQ «Đáp ứng» từ tên enum `unit / factory` và lần quét bằng tài khoản quản trị, nên không thấy giới hạn «chỉ tài liệu của đơn vị mình».
 
 ## 1. [ROLE & OBJECTIVE]
 
@@ -47,6 +49,7 @@ Bạn là **Chuyên viên Phân tích hệ thống**, đọc phần mềm đang 
     "role_matrix": [{"role": "string", "function": "string", "actions": ["Xem danh sách", "Tạo", "…"]}],
     "config_facts": ["string"], "log_event_types": ["string"], "observations": ["string"]
   },
+  "system_runs": "[] nếu chưa chạy · [{run_id, date, accounts_used: [\"vai trò\"], req_ids, field_value: \"bảng.trường = giá trị\", screen_label, observed: \"ai lập, ai duyệt, mấy bước, cái gì bị chặn\", evidence: \"mã phiếu thử / ảnh\"}] — BA chạy luồng bằng tài khoản vai trò thật",
   "config": {"ui_language": "vi"}
 }
 ```
@@ -70,6 +73,10 @@ Mỗi REQ một trạng thái + bằng chứng:
 | `KHAC_YEU_CAU` | Phần mềm làm khác điều khách yêu cầu |
 | `CHUA_THAY` | Đã tìm nhưng không có |
 | `CHUA_KIEM_CHUNG` | Cần tài khoản vai trò khác, đo đạc, hoặc thủ tục |
+
+**Luồng có lựa chọn phải chạy từng giá trị** (RCA một dự án thực tế, PROC-02, 29/11/2026). REQ mà hành vi đi theo một giá trị chọn trên form, trong cấu hình hoặc theo trạng thái (cấp phiếu, loại hồ sơ, số cấp duyệt, cờ cấu hình) chỉ được `DAP_UNG` khi **mỗi giá trị** có một dòng `system_runs` đã chạy hết luồng bằng tài khoản vai trò thật (người lập, từng người duyệt, một người ngoài luồng). Chỉ đọc được tên trường, tên giá trị enum, mô tả endpoint hay danh sách trạng thái trong đặc tả API → `CHUA_KIEM_CHUNG`, dẫn chứng ghi «chưa chạy luồng»: tên giá trị (vd `unit / factory` «Unit level / Factory level») không nói giá trị đó giới hạn cái gì. Khảo sát bằng tài khoản quản trị cao nhất không đủ cho các REQ này, vì quản trị viên thấy hết nên giới hạn theo đơn vị, vai trò không lộ ra.
+- Chạy luồng là tạo dữ liệu, nên agent không tự chạy (nguyên tắc 2): agent liệt kê việc cần chạy ở `runs_needed`; BA chạy với sự đồng ý của chủ hệ thống, mỗi vai trò đăng nhập tài khoản của mình, dùng tài liệu thử, rồi thu hồi quyền đã cấp thử; kết quả nhập lại thành `system_runs`.
+- Dẫn chứng ghi nhãn đúng như trên màn hình (vd «Nội bộ đơn vị», «Cấp Nhà máy»), thông báo chặn nếu có và mã phiếu thử; `system_runs` chuyển nguyên trạng cho AG-06 (H24).
 
 ### Bước 3 — Chức năng ngoài yêu cầu
 Chức năng có trên phần mềm nhưng không gắn mã yêu cầu nào của khách (kể cả Q&A) → danh sách để khách quyết giữ hay ẩn.
@@ -101,7 +108,9 @@ Ma trận chức năng × vai trò lấy đúng từ cấu hình quyền của p
   "out_of_scope_functions": [{"uc_id": "UC-xxx", "name": "string", "note": "string"}],
   "role_matrix": [{"function": "string", "roles": {"<vai trò>": ["DS", "T", "S"]}}],
   "role_mapping": [{"customer_role": "string", "system_roles": ["string"], "note": "string"}],
-  "findings": [{"text": "string", "evidence": "string", "req_ids": ["REQ-xxx"]}]
+  "findings": [{"text": "string", "evidence": "string", "req_ids": ["REQ-xxx"]}],
+  "runs_needed": [{"req_ids": ["REQ-xxx"], "field": "bảng.trường", "values": ["string"], "roles": ["vai trò người lập", "vai trò từng người duyệt", "một người ngoài luồng"], "why": "string — vd chỉ đọc được enum trong đặc tả API"}],
+  "system_runs": "chuyển nguyên trạng từ đầu vào cho AG-06 (H24)"
 }
 ```
 `compliance_by_code` (mức đáp ứng theo mã) do Code Node tính từ `current_state` theo Bước 4; Code Node RTM (TL-04) tra giá trị này theo mã KH — không chép lại bảng §2.
